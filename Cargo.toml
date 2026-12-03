@@ -1,0 +1,19 @@
+[package]
+name = "vecdex"
+version = "0.1.0"
+edition = "2021"
+description = "HNSW approximate nearest neighbor search with SIMD distance kernels. Zero dependencies."
+license = "MIT"
+repository = "https://github.com/RithikChandran/vecdex"
+keywords = ["hnsw", "vector-search", "ann", "simd", "embeddings"]
+
+[dependencies]
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+[profile.bench]
+inherits = "release"
+debug = true
