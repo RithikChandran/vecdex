@@ -2,7 +2,7 @@
 //!
 //!   vecdex-bench [--n 100000] [--dim 128] [--queries 1000] [--k 10]
 //!                [--m 16] [--efc 200] [--threads N]
-//!                [--base sift_base.fvecs --query sift_query.fvecs]
+//!                [--base sift_base.fvecs --query sift_query.fvecs] [--dump DIR]
 //!
 //! With --base/--query it runs on a real dataset such as SIFT1M
 //! (http://corpus-texmex.irisa.fr). Otherwise it generates clustered data.
@@ -21,6 +21,7 @@ struct Args {
     threads: usize,
     base: Option<String>,
     query: Option<String>,
+    dump: Option<String>,
 }
 
 fn parse() -> Args {
@@ -36,6 +37,7 @@ fn parse() -> Args {
             .unwrap_or(1),
         base: None,
         query: None,
+        dump: None,
     };
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
@@ -52,6 +54,7 @@ fn parse() -> Args {
             "--threads" => a.threads = num(),
             "--base" => a.base = Some(v),
             "--query" => a.query = Some(v),
+            "--dump" => a.dump = Some(v),
             other => panic!("unknown flag {other}"),
         }
         i += 2;
@@ -99,6 +102,14 @@ fn main() {
             )
         }
     };
+    if let Some(dir) = &a.dump {
+        // Export the exact data so other libraries can be compared on it.
+        std::fs::create_dir_all(dir).unwrap();
+        data::write_fvecs(format!("{dir}/base.fvecs"), &base).unwrap();
+        data::write_fvecs(format!("{dir}/query.fvecs"), &qs).unwrap();
+        println!("wrote {dir}/base.fvecs and {dir}/query.fvecs");
+        return;
+    }
     let kernel = distance::best_kernel();
     println!("dataset   {source}");
     println!(
