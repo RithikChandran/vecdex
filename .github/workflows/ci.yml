@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        # x86_64 runs the AVX2/FMA kernels; macOS ARM runs the portable path.
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Format
+        run: cargo fmt --check
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Test (debug, overflow checks on)
+        run: cargo test
+      - name: Test (release)
+        run: cargo test --release
+      - name: Benchmark (smoke)
+        run: cargo run --release --bin vecdex-bench -- --n 20000 --queries 200
