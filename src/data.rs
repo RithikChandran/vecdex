@@ -95,6 +95,18 @@ pub fn read_fvecs(path: impl AsRef<Path>, limit: Option<usize>) -> std::io::Resu
     Ok(Dataset { dim, data })
 }
 
+/// Write a dataset as `.fvecs` (so other libraries can run on the same data).
+pub fn write_fvecs(path: impl AsRef<Path>, ds: &Dataset) -> std::io::Result<()> {
+    let mut out = Vec::with_capacity(ds.len() * (4 + 4 * ds.dim));
+    for row in ds.rows() {
+        out.extend_from_slice(&(ds.dim as i32).to_le_bytes());
+        for x in row {
+            out.extend_from_slice(&x.to_le_bytes());
+        }
+    }
+    fs::write(path, out)
+}
+
 /// Read an `.ivecs` ground truth file into one Vec<u32> per query.
 pub fn read_ivecs(path: impl AsRef<Path>) -> std::io::Result<Vec<Vec<u32>>> {
     let bytes = fs::read(path)?;
