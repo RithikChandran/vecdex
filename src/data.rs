@@ -88,8 +88,8 @@ pub fn read_fvecs(path: impl AsRef<Path>, limit: Option<usize>) -> std::io::Resu
         if i32::from_le_bytes(r[0..4].try_into().unwrap()) as usize != dim {
             return Err(bad("rows have different dimensions"));
         }
-        for c in r[4..].chunks_exact(4) {
-            data.push(f32::from_le_bytes(c.try_into().unwrap()));
+        for c in r[4..].as_chunks::<4>().0 {
+            data.push(f32::from_le_bytes(*c));
         }
     }
     Ok(Dataset { dim, data })
@@ -124,8 +124,10 @@ pub fn read_ivecs(path: impl AsRef<Path>) -> std::io::Result<Vec<Vec<u32>>> {
         }
         out.push(
             bytes[pos..end]
-                .chunks_exact(4)
-                .map(|c| u32::from_le_bytes(c.try_into().unwrap()))
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .map(|c| u32::from_le_bytes(*c))
                 .collect(),
         );
         pos = end;
